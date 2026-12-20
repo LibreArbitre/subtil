@@ -2,7 +2,8 @@ SUBTIL : PRISE EN MAIN
 ======================
 
 Subtil crée des sous-titres français et anglais à partir de la VO d'un film (fichiers .mkv, .mp4...),
-dans toutes les langues courantes : italien, suédois, danois, norvégien, japonais, etc.
+surtout pour les langues que personne ne sous-titre : danois, thaï, turc, coréen, vietnamien, etc.
+Toutes les langues reconnues par Whisper sont acceptées.
 
 Usage strictement privé, sur des films dont vous possédez une copie légale. Les sous-titres produits
 traduisent les dialogues d'œuvres protégées : ils ne sont pas destinés à être diffusés ni partagés.
@@ -136,3 +137,5 @@ EN CAS DE PROBLÈME
 - Le journal de la tâche (onglet Tâches) contient l'erreur exacte.
 - Diagnostic complet : ouvrir un terminal dans le dossier de Subtil, puis taper
       Subtil.cmd doctor
+- Nouvelles versions et signalement d'un problème (avec le journal de la tâche) :
+      https://github.com/LibreArbitre/subtil

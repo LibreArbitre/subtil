@@ -1,68 +1,101 @@
 # Subtil
 
-> **In English.** Subtil makes French and English subtitles for films in their original language, mainly languages nobody subtitles (neither English nor the major European languages), from the `.mkv` files of a private library. Speech recognition runs locally on an NVIDIA GPU (voice separation, Qwen3-ASR or Whisper large-v3, alignment to shots); only the dialogue text is sent, with your permission, to a translation model of your choice. Windows installer without Microsoft account, Store or winget; web interface with a review screen focused on doubtful lines. Documentation is in French.
+**English** · [Français](README.fr.md)
 
-Subtil est un outil local qui produit des sous-titres français et anglais de niveau professionnel pour des films en VO qui n'en ont pas, à partir des `.mkv` d'une vidéothèque privée (lue sous Kodi, VLC, mpv...). Il vise d'abord les langues que personne ne sous-titre : ni l'anglais, ni les grandes langues européennes.
+Subtil writes French and English subtitles for films that have none, from the `.mkv` files of a private library, mainly in languages for which no subtitles can be found (Danish or Thai films, for example). Speech recognition runs on your own NVIDIA card; only the dialogue text goes to a translation model, and only if you allow it.
 
-Tout tourne sur la machine par défaut. Le cloud est optionnel, étape par étape, et l'outil dit toujours ce qui sort de la machine (jamais l'audio sans accord explicite).
+![Review screen: Japanese original, English and French translations side by side, with the lines worth a second look marked in colour](docs/images/relecture.png)
 
-Usage strictement privé, sur des films dont on possède une copie légale : les sous-titres produits traduisent les dialogues d'œuvres protégées et ne sont pas destinés à être diffusés. Subtil ne lit que des fichiers déjà présents sur la machine et ne contourne aucune protection.
+<sub>The review screen, on a demo film made up for these screenshots. The interface is in French for now.</sub>
 
-Le cadrage (chaîne de traitement, moteurs, normes de lisibilité, évaluation) est dans [docs/CADRAGE.md](docs/CADRAGE.md).
+## What Subtil adds to Whisper
 
-## État
+Whisper gives a transcript. Subtil turns it into subtitles you can watch: lines short enough to read, timed on speech and shot changes, translated with the whole film in mind. It works film by film or through a whole folder, then points you to the few percent of lines worth checking by hand.
 
-Version de test, utilisable de bout en bout :
+What comes out, next to each film:
 
-- séparation des voix, transcription de la VO (Qwen3-ASR et son aligneur pour 11 langues, Whisper large-v3 via Faster-Whisper-XXL pour toutes les autres), découpage et calage sur les plans ;
-- fiche du film (personnages, tu/vous, glossaire, chansons) et traductions depuis la VO, avec boucle de condensation des sous-titres trop rapides ;
-- règles propres aux écritures sans espaces (chinois, japonais, thaï...) et de droite à gauche ;
-- traitement par lot, interface web avec relecture ciblée, version bilingue `.ass` en option.
+- `Film.<original language>.srt`, a transcript of the original track;
+- `Film.fr.srt` and `Film.en.srt`, translated from the original, never French from English;
+- optionally `Film.fr.bilingue.ass`, original at the top of the screen and translation at the bottom, which Kodi, VLC and mpv play like any other subtitle file.
 
-Un film de 2 heures prend environ 50 minutes sur une carte récente haut de gamme, et 0,25 $ de traduction en français et en anglais.
+On a recent high-end card, a two-hour Danish film takes about 50 minutes end to end, plus $0.25 of translation for both languages.
 
-## Utilisation
+## How it works
 
-```powershell
-uv run subtil ui                                    # interface dans le navigateur (127.0.0.1:8765)
-uv run subtil ui --reseau                           # ouverte aux autres PC du réseau local, avec mot de passe
-uv run subtil probe "Film.mkv"                      # liste les pistes audio
-uv run subtil run "Film.mkv"                        # Film.<langue VO>.srt à côté du film
-uv run subtil run "Film.mkv" --track 1 --language it --to fr --to en --allow-cloud-text
-uv run subtil translate-srt "Film.it.srt" --from it --to fr   # traduire un SRT existant
-uv run subtil batch "D:\Films" --to fr --to en --dry-run      # ce que ferait un lot, sans rien calculer
-uv run subtil batch "D:\Films" --to fr --to en --allow-cloud-text --recursive
-uv run subtil eval --label essai                    # mesure sur votre corpus (voir eval/corpus.example.toml)
+```mermaid
+flowchart LR
+    A[".mkv"] --> B["Original audio track<br/>(never a dub)"]
+    B --> C["Voice separation<br/>MelBand RoFormer"]
+    C --> D["Speech recognition<br/>Qwen3-ASR or Whisper large-v3"]
+    D --> E["Cue splitting<br/>aligned to shot changes"]
+    E --> F["Film brief<br/>characters, register, glossary"]
+    F --> G["Translation<br/>+ condensation"]
+    G --> H[".srt files"]
+    classDef cloud fill:#fff4d6,stroke:#c9a227,color:#222
+    class F,G cloud
 ```
 
-Les étapes déjà faites (extraction, séparation, détection de la parole, transcription, plans, fiche du film) sont gardées dans le dossier de travail : relancer `run` ne refait que ce qui manque (`--force` pour tout refaire).
+Everything runs locally except the two highlighted steps, which call a text model of your choice (OpenRouter, Ollama Cloud, or Ollama on your own machine).
 
-Le traitement par lot saute les films qui ont déjà les sous-titres demandés (`.srt` à côté du film ou piste intégrée complète) et choisit seul la piste VO : piste marquée originale, sinon la langue qui n'est ni un doublage du marché (`[batch] dub_languages`, le français par défaut) ni une langue d'arrivée. Une piste sans étiquette de langue est identifiée par Whisper sur trois passages de 20 s (deux sur trois doivent concorder), y compris en `--dry-run`. Dans le doute, le film est mis de côté avec la liste de ses pistes, à reprendre avec `subtil run --track N`. Un rapport `lot-<date>.json` est écrit dans le dossier de travail.
+Qwen3-ASR and its forced aligner handle the eleven languages they cover (Chinese, English, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian, Spanish); Whisper large-v3, through Faster-Whisper-XXL, handles every other language Whisper knows. The film brief is written once from the whole transcript (characters, who says *tu* or *vous* to whom, recurring names, likely mishearings, songs) and goes with every translated batch.
 
-Avec `--allow-cloud-images` (ou `[cloud] allow_images = true`), trois images clés par scène sont décrites par le modèle (lieu, personnages à l'écran, objets, textes visibles, ambiance) et ajoutées aux scènes de la fiche du film, ce que le traducteur ne pourrait pas deviner du seul dialogue. Ce sont alors des images du film qui sortent de la machine : autorisation distincte, désactivée par défaut.
+Some things the diagram does not show:
 
-La traduction envoie **le texte des dialogues, jamais l'audio**, au service choisi dans `[translate]`. Rien ne part sans `--allow-cloud-text` ou `[cloud] allow_text = true`. La fiche du film (`fiche.<langue>.json` dans le dossier de travail) se relit et se corrige avant de relancer la traduction.
+- Text Whisper tends to invent is removed: fake credits ("Subtitles by…" in a dozen languages), hesitations, words looping over a silence, stray words in another writing system.
+- Translated lines too fast to read are rewritten shorter and measured again, down to 17 characters per second in French and 20 in English.
+- Scripts written without spaces (Chinese, Japanese, Thai, Lao, Burmese, Khmer) and right-to-left scripts (Arabic, Hebrew, Persian) have their own rules for splitting, line width and review.
 
-## Carte graphique dans une autre machine
+## The interface
 
-Quand le PC de l'utilisateur n'a pas de carte NVIDIA, Subtil s'installe sur la machine qui en a une (souvent une machine virtuelle avec la carte attribuée en « passthrough », les films sur un partage du réseau) et s'utilise depuis le navigateur des autres PC : `subtil ui --reseau` (ou `Subtil-reseau.cmd`, ou `[interface] network = true`).
+`subtil ui` opens a local web page with four tabs.
 
-- Seules les adresses non publiques entrent (réseau privé, lien local, CGNAT de Tailscale), et toutes demandent le mot de passe `SUBTIL_PASSWORD` (choisi au premier lancement, gardé dans `.env`). Authentification HTTP Basic sans chiffrement : à réserver au réseau de la maison.
-- En mode local, le serveur refuse tout autre nom d'hôte que `127.0.0.1` et `localhost` (protection contre le « DNS rebinding »).
-- Les chemins copiés sur un autre PC (`\\nas\films\Film.mkv`, `Z:\Film.mkv`) sont traduits par `[interface.paths]`. Sous Linux, les partages SMB montés (`//nas/films` sur `/mnt/films`, lus dans `/proc/mounts`) sont reconnus sans réglage.
-- Windows demande d'autoriser Python dans son pare-feu au premier lancement : accepter pour les réseaux privés.
-- Version Linux de l'installeur : à faire.
+![Film tab: audio tracks of a film, with the original-language track suggested and the French dub left aside](docs/images/film.png)
 
-## Installation rapide (Windows)
+**Film.** Paste a path or browse to a film. Subtil suggests the original-language track (here the Japanese one, not the French dub), estimates time and cost, and asks what may leave the machine.
 
-Double-cliquer sur `installer.cmd`, puis lancer l'interface avec `Subtil.cmd`. Tout est rangé dans `C:\subtil`.
-Mode d'emploi : [LISEZ-MOI.txt](LISEZ-MOI.txt), seul document livré dans l'archive.
+![Folder tab: plan for a folder of films, showing which ones already have subtitles and which audio track will be used for the others](docs/images/dossier.png)
 
-## Installation manuelle (Windows)
+**Folder.** "Voir le plan" (show the plan) lists what would happen to each film without computing anything: already subtitled, to do (with the track it will use), or set aside when the original language is uncertain. "Lancer le lot" (start the batch) then works through the folder one film at a time.
 
-Prérequis : un pilote NVIDIA récent (PyTorch en CUDA 13), [uv](https://github.com/astral-sh/uv/releases) et [FFmpeg](https://github.com/GyanD/codexffmpeg/releases) dans le PATH. L'installeur (`scripts/install.ps1`) les télécharge depuis ces pages, à des versions fixées et vérifiées par SHA-256, sans winget ni Microsoft Store : les utilisateurs visés (traitement local par souci de confidentialité) n'ont souvent pas de compte Microsoft, et Windows LTSC n'a pas le Store.
+**Tasks** shows the live log of each job. **Review** (first screenshot) puts the original and the translations side by side. "Seulement ce qui est à revoir" (only what needs checking) keeps only uncertain transcription, names the brief thinks were misheard, and translations that are too fast or too long. Click a line to fix it; the `.srt` is updated at once, every change can be undone, and fixes survive if the film is processed again.
 
-Dans le dossier du projet :
+## What leaves your machine
+
+| | Sent | When |
+|---|---|---|
+| Audio and video | never | |
+| Dialogue text | to the translation service set in `[translate]` | only if you tick the box (or pass `--allow-cloud-text`) |
+| Key frames, 3 per scene, downscaled | to the same service, to describe scenes | only if you tick that separate box (`--allow-cloud-images`) |
+
+Without a translation key, Subtil still produces the original-language subtitles. Pointed at a local Ollama, nothing leaves the machine at all.
+
+## Requirements
+
+- Windows 10 or 11, LTSC editions included.
+- An NVIDIA card with 12 GB of memory (RTX 3060 or better) and a recent driver from nvidia.com.
+- About 20 GB of free disk space.
+- For translation, a key for an OpenAI-compatible API. On the evaluation corpus, Claude Haiku 5.5 through OpenRouter gave the best quality for its price.
+- No Microsoft account, Microsoft Store or winget.
+
+## Installation
+
+1. Download the repository (**Code › Download ZIP**) and unzip it, preferably in a folder without accents in its path (for example `C:\subtil\app`).
+2. Double-click `installer.cmd`. It downloads uv, FFmpeg and Faster-Whisper-XXL from their official GitHub pages, at pinned versions checked against their SHA-256, then Python, PyTorch and the libraries. Allow 20 to 40 minutes. Everything goes into `C:\subtil`; nothing is added to Windows settings.
+3. Double-click `Subtil.cmd`: the browser opens on the interface. The first film downloads the models (several GB).
+
+[LISEZ-MOI.txt](LISEZ-MOI.txt) is the user guide shipped in the download, in French.
+
+### GPU in another machine
+
+If your everyday PC has no NVIDIA card but another machine on your network does (a virtual machine with GPU passthrough, for example), install Subtil there and run `Subtil-reseau.cmd` (or `subtil ui --reseau`). Open the address it prints from any PC on the network and enter the password chosen at first launch.
+
+- Only non-public addresses get in (private ranges, link-local, Tailscale's CGNAT range), and all of them need the password.
+- Paths copied on another PC (`\\nas\films\Film.mkv`, `Z:\Film.mkv`) are translated through `[interface.paths]`; on Linux, mounted SMB shares are recognised without any setting.
+- Authentication is plain HTTP Basic: keep it to your home network.
+
+### Manual install
+
+With a recent NVIDIA driver, [uv](https://github.com/astral-sh/uv/releases) and [FFmpeg](https://github.com/GyanD/codexffmpeg/releases) on the PATH:
 
 ```powershell
 uv sync --extra gpu
@@ -70,28 +103,38 @@ copy config.example.toml subtil.toml
 uv run subtil doctor
 ```
 
-`uv` installe lui-même Python 3.12 et PyTorch. Inutile d'installer le CUDA Toolkit. Au premier lancement, les modèles (environ 6 Go) sont téléchargés dans `paths.hf_home`.
+uv installs Python 3.12 and PyTorch (CUDA 13) itself; the CUDA Toolkit is not needed. Some C libraries used by the Qwen aligner cannot read files under a path with accents (`C:\Users\Hélène\...`): in that case set `$env:UV_PROJECT_ENVIRONMENT = "C:\subtil\venv"` before `uv sync` and keep it for `uv run`. `subtil doctor` flags the problem.
 
-**Chemin sans accent obligatoire pour l'environnement Python.** Certaines bibliothèques en C (dont `nagisa`, chargé par l'aligneur Qwen) ne savent pas lire leurs fichiers sous Windows si le chemin contient un accent (`C:\Users\Hélène\...`). Si le dossier du projet est dans un tel chemin, placer l'environnement ailleurs avant `uv sync` (et garder la variable pour `uv run`) :
+## Command line
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = "C:\subtil\venv"
+uv run subtil ui                                    # web interface (127.0.0.1:8765)
+uv run subtil ui --reseau                           # open to the local network, with a password
+uv run subtil probe "Film.mkv"                      # list audio tracks
+uv run subtil run "Film.mkv"                        # Film.<original language>.srt next to the film
+uv run subtil run "Film.mkv" --track 1 --language it --to fr --to en --allow-cloud-text
+uv run subtil translate-srt "Film.it.srt" --from it --to fr   # translate an existing SRT
+uv run subtil batch "D:\Films" --to fr --to en --dry-run      # what a batch would do, nothing computed
+uv run subtil batch "D:\Films" --to fr --to en --allow-cloud-text --recursive
+uv run subtil eval --label test                     # measure on your own corpus (see eval/corpus.example.toml)
 ```
 
-`subtil doctor` signale le problème.
+Every step is cached in the work folder: running a film again only redoes what is missing (`--force` redoes everything). In a batch, a track without a language tag is identified by Whisper on three 20-second samples, two of which must agree; when in doubt the film is set aside with its track list, to be picked up with `subtil run --track N`.
 
 ## Configuration
 
-- `subtil.toml` : moteurs, modèles, normes, dossiers (modèle : `config.example.toml`).
-- Clés API : variables d'environnement ou fichier `.env` (`OPENROUTER_API_KEY=...`), jamais dans le TOML.
-- Aucun modèle de traduction par défaut : le choisir dans `[translate] model`.
+`subtil.toml`, copied from the commented [config.example.toml](config.example.toml): engines, models, readability rules, folders, what may be sent, interface. API keys and the interface password only go in environment variables or a `.env` file, never in the TOML. There is no default translation model: choose one in `[translate] model`.
 
-## Développement
+The design notes (pipeline, engines, readability rules, evaluation) are in [docs/CADRAGE.md](docs/CADRAGE.md), in French.
 
-```powershell
-uv run pytest
-```
+## Status
 
-## Licence
+Test version. So far it has processed a complete Danish film and full episodes in Norwegian and Japanese, and English is measured on a corpus of 22 films. The rules for Thai, Arabic, Korean and the other non-Latin scripts are covered by tests but have not been tried on real audio yet. Speaker dashes (two characters in one subtitle) are experimental. The installer is Windows only for now.
 
-Code sous licence MIT (voir [LICENSE](LICENSE)). Les outils et modèles que Subtil télécharge gardent leur propre licence : Faster-Whisper-XXL, FFmpeg, uv, PyTorch, Qwen3-ASR, Whisper et le modèle de séparation des voix sont récupérés depuis leurs pages officielles, jamais redistribués avec Subtil.
+## Private use
+
+Subtil is meant for films you own a legal copy of. The subtitles it produces translate the dialogue of copyrighted works and are not meant to be shared. It only reads video files already on your machine and does not bypass any protection.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The tools and models Subtil downloads keep their own licenses: Faster-Whisper-XXL, FFmpeg, uv, PyTorch, Qwen3-ASR, Whisper and the voice separation model are fetched from their official pages and never redistributed with Subtil.

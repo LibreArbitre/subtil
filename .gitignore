@@ -24,3 +24,4 @@ travail/
 # Notes de travail et corpus personnel (jamais publiés)
 notes/
 eval/corpus.toml
+.playwright-mcp/
