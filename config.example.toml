@@ -1,0 +1,99 @@
+# Copier en subtil.toml (non versionné) et adapter.
+# Les clés API ne vont jamais ici : variables d'environnement ou fichier .env.
+
+[paths]
+# Dossier central des fichiers de travail (un sous-dossier par film).
+work_dir = "D:/subtil/travail"
+# Cache des modèles Hugging Face (HF_HOME), à mettre sur un disque qui a de la place.
+hf_home = "D:/subtil/modeles"
+# Modèles de séparation des voix (téléchargés au premier usage).
+separation_models = "D:/subtil/modeles-separation"
+
+[separation]
+# Isole les voix de la musique et des effets avant la transcription : indispensable
+# pour les scènes d'action (cris, bagarres). Désactivable aussi avec --no-separation.
+enabled = true
+model = "vocals_mel_band_roformer.ckpt"
+
+[translate]
+# Toute API compatible OpenAI. Seul le texte des dialogues est envoyé, jamais l'audio.
+# OpenRouter : https://openrouter.ai/api/v1 et OPENROUTER_API_KEY ; Ollama Cloud : https://ollama.com/v1
+# et OLLAMA_API_KEY ; Ollama local : http://localhost:11434/v1 (pas de clé).
+# Pas de modèle par défaut : le choisir explicitement (meilleur rapport qualité/prix mesuré : Haiku 5.5).
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+model = "anthropic/claude-haiku-5.5"
+# Modèle local avec réflexion (Qwen3.5, Index-Translate sous Ollama) : la couper, inutile pour traduire.
+# reasoning_effort = "none"
+
+[stt]
+# Moteurs essayés dans l'ordre : le premier qui couvre la langue de la VO est retenu.
+# Qwen3-ASR : 11 langues avec horodatage (anglais, italien, français, allemand, espagnol...),
+# Whisper large-v3 via Faster-Whisper-XXL : toutes les autres (suédois, danois, norvégien...).
+engines = ["qwen3-asr", "whisper-xxl"]
+device = "cuda"
+
+[stt.qwen3-asr]
+model = "Qwen/Qwen3-ASR-1.7B"
+aligner = "Qwen/Qwen3-ForcedAligner-0.6B"
+# Morceaux traités ensemble sur le GPU : baisser en cas de manque de mémoire.
+batch_size = 4
+
+# Faster-Whisper-XXL de Purfview (le moteur Whisper de Subtitle Edit).
+[stt.whisper-xxl]
+executable = "D:/subtil/outils/Faster-Whisper-XXL/faster-whisper-xxl.exe"
+model = "large-v3"
+arguments = "--standard"
+
+[speakers]
+# Expérimental : diarisation par Faster-Whisper-XXL pour les tirets de dialogue
+# (deux personnages dans un sous-titre). Modèles : pyannote_v3.1, reverb_v2.
+enabled = false
+model = "pyannote_v3.1"
+device = "cuda"
+
+[songs]
+# Paroles chantées, repérées par la fiche du film : "italic" (usage professionnel),
+# "drop" (retirées des sous-titres) ou "keep" (laissées telles quelles).
+style = "italic"
+
+[bilingual]
+# Écrire aussi Film.<langue>.bilingue.ass pour chaque traduction : VO en haut de l'image,
+# traduction en bas (pour suivre la VO ou apprendre la langue). Kodi, VLC et mpv le lisent.
+enabled = false
+
+[timing]
+min_duration_ms = 833
+max_duration_ms = 7000
+min_gap_frames = 2
+
+[readability.fr]
+max_chars_per_line = 42
+max_lines = 2
+max_cps = 17
+tolerated_cps = 20
+
+[readability.en]
+max_chars_per_line = 42
+max_lines = 2
+max_cps = 20
+
+[cloud]
+# Ce qui a le droit de sortir de la machine. Rien par défaut.
+allow_text = false
+allow_images = false
+allow_audio = false
+
+[interface]
+# Carte graphique dans une autre machine (une machine virtuelle, par exemple) : y installer Subtil,
+# mettre network = true (ou lancer « subtil ui --reseau »), puis ouvrir l'interface depuis n'importe
+# quel PC du réseau local. Seul le réseau local entre, avec un mot de passe (SUBTIL_PASSWORD dans .env,
+# demandé au premier lancement).
+network = false
+port = 8765
+
+[interface.paths]
+# Chemins copiés sur les autres PC, à gauche, et le même dossier vu par la machine de Subtil, à droite.
+# Sous Linux, les partages Windows montés (//nas/films sur /mnt/films) sont reconnus sans rien régler.
+# '\\nas\films' = '/mnt/films'
+# 'Z:\' = '/mnt/films'

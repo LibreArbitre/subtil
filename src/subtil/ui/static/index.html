@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtil</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="mark">S</span>Subtil</div>
+  <nav class="tabs" role="tablist">
+    <button data-tab="film" class="active"><i data-icon="film"></i>Film</button>
+    <button data-tab="lot"><i data-icon="folder"></i>Dossier</button>
+    <button data-tab="taches"><i data-icon="list"></i>Tâches <span id="running" class="badge" hidden></span></button>
+    <button data-tab="relecture"><i data-icon="eye"></i>Relecture</button>
+  </nav>
+  <div class="account"><span id="model" class="model"></span><span id="credit" class="credit"></span>
+    <button id="key-open" class="ghost small"><i data-icon="key"></i>Clé API</button></div>
+</header>
+<dialog id="key-dialog">
+  <form method="dialog">
+    <h2><i data-icon="key"></i>Clé API OpenRouter</h2>
+    <p class="hint">Elle sert à la traduction (seul le texte des dialogues est envoyé). Elle est enregistrée
+      dans le fichier .env de Subtil, sur cette machine, et n'est plus jamais affichée.</p>
+    <input id="key-input" type="password" placeholder="sk-or-..." autocomplete="off" spellcheck="false">
+    <p class="warn" id="key-error" hidden></p>
+    <div class="actions"><button value="cancel" formnovalidate>Annuler</button>
+      <button id="key-save" class="primary" value="default">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<main>
+  <!-- Film ------------------------------------------------------------- -->
+  <section id="film" class="panel active">
+    <div class="cols">
+      <div class="card browser">
+        <h2><i data-icon="folder"></i>Choisir un film</h2>
+        <div class="path"><button class="ghost" data-up="film" title="Dossier parent"><i data-icon="up"></i></button>
+          <input id="film-path" placeholder="Dossier ou chemin d'un film (D:\Films\Film.mkv)" spellcheck="false">
+          <button data-go="film">Ouvrir</button></div>
+        <input id="film-filter" class="filter" placeholder="Filtrer ce dossier par nom" spellcheck="false" hidden>
+        <ul id="film-list" class="list"></ul>
+      </div>
+      <div class="card" id="film-detail">
+        <h2><i data-icon="film"></i><span id="film-title">Aucun film choisi</span></h2>
+        <p class="hint" id="film-hint">Choisissez un film dans la liste.</p>
+        <div id="film-form" hidden>
+          <h3>Piste de la VO</h3>
+          <p class="warn" id="film-doubt" hidden></p>
+          <table class="tracks"><tbody id="film-tracks"></tbody></table>
+          <label class="row">Langue de la VO
+            <select id="film-language"></select></label>
+          <h3>Sous-titres à produire</h3>
+          <div class="checks" id="film-targets"></div>
+          <p class="hint" id="film-estimate"></p>
+          <h3>Ce qui peut sortir de la machine</h3>
+          <label class="check"><input type="checkbox" id="film-allow-text"> Texte des dialogues, pour la traduction</label>
+          <label class="check"><input type="checkbox" id="film-allow-images"> Images clés, pour décrire les scènes</label>
+          <p class="hint">L'audio ne quitte jamais la machine.</p>
+          <h3>Options</h3>
+          <label class="check"><input type="checkbox" id="film-speakers"> Tirets de dialogue (expérimental, plus lent)</label>
+          <label class="check"><input type="checkbox" id="film-bilingual"> Version bilingue en plus : VO en haut, traduction en bas (.bilingue.ass)</label>
+          <label class="row">Paroles chantées
+            <select id="film-songs"><option value="italic">En italique (usage professionnel)</option>
+              <option value="drop">Retirées des sous-titres</option><option value="keep">Laissées telles quelles</option></select></label>
+          <label class="row">Contexte du film (facultatif, aide la traduction)
+            <textarea id="film-context" rows="2" placeholder="Titre, année, réalisateur, personnages..."></textarea></label>
+          <label class="row">Dossier des sous-titres
+            <input id="film-output" placeholder="vide : à côté du film" spellcheck="false"></label>
+          <div class="actions"><button id="film-run" class="primary"><i data-icon="play"></i>Lancer</button>
+            <button id="film-review"><i data-icon="eye"></i>Relire les sous-titres existants</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dossier ------------------------------------------------------------ -->
+  <section id="lot" class="panel">
+    <div class="card">
+      <h2><i data-icon="folder"></i>Traiter un dossier entier</h2>
+      <p class="hint">Les films qui ont déjà les sous-titres demandés (fichier .srt ou piste intégrée) sont sautés.
+        La VO est choisie sans jamais prendre un doublage ; en cas de doute, le film est mis de côté.</p>
+      <div class="path"><input id="lot-path" placeholder="Dossier de films" spellcheck="false"></div>
+      <div class="checks" id="lot-targets"></div>
+      <label class="check"><input type="checkbox" id="lot-recursive"> Sous-dossiers compris</label>
+      <label class="check"><input type="checkbox" id="lot-allow-text"> Autoriser l'envoi du texte des dialogues pour la traduction</label>
+      <label class="check"><input type="checkbox" id="lot-bilingual"> Version bilingue en plus : VO en haut, traduction en bas (.bilingue.ass)</label>
+      <label class="row">Paroles chantées
+        <select id="lot-songs"><option value="italic">En italique (usage professionnel)</option>
+          <option value="drop">Retirées des sous-titres</option><option value="keep">Laissées telles quelles</option></select></label>
+      <label class="row">Dossier des sous-titres
+        <input id="lot-output" placeholder="vide : à côté de chaque film" spellcheck="false"></label>
+      <div class="actions">
+        <button id="lot-plan"><i data-icon="list"></i>Voir le plan</button>
+        <button id="lot-run" class="primary"><i data-icon="play"></i>Lancer le lot</button>
+      </div>
+      <table class="plan" id="lot-table" hidden><thead><tr><th>Film</th><th>État</th><th>VO</th><th>Détail</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- Tâches -------------------------------------------------------------- -->
+  <section id="taches" class="panel">
+    <div class="cols">
+      <div class="card"><h2><i data-icon="list"></i>Tâches</h2><ul id="job-list" class="list jobs"></ul></div>
+      <div class="card"><h2><i data-icon="subtitles"></i><span id="job-title">Journal</span></h2>
+        <div id="job-outputs" class="outputs"></div>
+        <pre id="job-log" class="log"></pre></div>
+    </div>
+  </section>
+
+  <!-- Relecture ------------------------------------------------------------ -->
+  <section id="relecture" class="panel">
+    <div class="card">
+      <h2><i data-icon="eye"></i><span id="review-title">Relecture</span></h2>
+      <p class="hint" id="review-hint">Choisissez un film dans l'onglet Film, ou ouvrez-le depuis une tâche terminée.</p>
+      <div id="review-legend" class="legend" hidden>
+        <span class="flag fast">trop rapide</span><span class="flag long">ligne trop longue</span><span class="flag dlg">dialogue</span><span class="flag unsure">transcription à vérifier</span><span class="flag edited">corrigé à la main</span>
+        <label class="check"><input type="checkbox" id="review-only"> Seulement ce qui est à revoir</label>
+      </div>
+      <div id="review-tools" class="tools" hidden>
+        <p class="hint">Cliquez sur une traduction pour la corriger. Chaque correction est enregistrée dans le fichier .srt
+          et peut être annulée.</p>
+        <div class="tools-row">
+          <label class="inline">Traduction <select id="tools-lang"></select></label>
+          <input id="replace-find" placeholder="Remplacer..." spellcheck="false">
+          <input id="replace-with" placeholder="par..." spellcheck="false">
+          <button id="replace-run">Remplacer partout</button>
+          <button id="undo-run">Rien à annuler</button>
+        </div>
+        <p class="hint" id="tools-status" role="status"></p>
+      </div>
+      <div class="review-wrap"><table class="review" id="review-table"></table></div>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

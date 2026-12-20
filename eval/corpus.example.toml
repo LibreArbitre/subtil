@@ -1,0 +1,24 @@
+# Corpus d'évaluation de Subtil : copier en eval/corpus.toml (non versionné) et y lister des films
+# de votre vidéothèque dont le MKV contient des sous-titres texte complets dans la langue de la piste
+# audio évaluée. Ils servent de référence pour le texte et le calage (subtil eval).
+# Les chemins sont relatifs à [eval] library de subtil.toml.
+# Piste audio et piste de sous-titres choisies automatiquement (voir subtil/evaluation/corpus.py),
+# sauf si audio = N ou subtitle = N (rang parmi les pistes de ce type) sont précisés.
+# Varier les difficultés : action et musique fortes, chuchotements, accents, son d'époque, animation,
+# dialogue dense, chansons, et d'autres langues que l'anglais.
+
+[[film]]
+file = "Un film d'action (2015).mkv"
+language = "en"
+# action, musique et moteurs omniprésents
+
+[[film]]
+file = "Un drame danois (2020).mkv"
+language = "da"
+# scènes de groupe bruyantes, chansons
+
+[[film]]
+file = "Un film d'animation japonais (1999).mkv"
+language = "ja"
+audio = 2
+# la première piste audio est un doublage

@@ -1,0 +1,138 @@
+SUBTIL : PRISE EN MAIN
+======================
+
+Subtil crée des sous-titres français et anglais à partir de la VO d'un film (fichiers .mkv, .mp4...),
+dans toutes les langues courantes : italien, suédois, danois, norvégien, japonais, etc.
+
+Usage strictement privé, sur des films dont vous possédez une copie légale. Les sous-titres produits
+traduisent les dialogues d'œuvres protégées : ils ne sont pas destinés à être diffusés ni partagés.
+Subtil ne lit que des fichiers vidéo déjà présents sur la machine et ne contourne aucune protection.
+
+Version de test : des choses peuvent casser. Le journal de chaque tâche (onglet Tâches) dit ce qui s'est
+passé ; le garder pour signaler un problème.
+
+
+CE QU'IL FAUT
+-------------
+
+- Windows 10 ou 11 (versions LTSC comprises), une carte NVIDIA (prévu pour une RTX 3060 12 Go ou mieux)
+  avec un pilote récent, pris sur https://www.nvidia.com/drivers (sans compte, pas besoin de l'appli
+  NVIDIA).
+- Ni compte Microsoft, ni Microsoft Store, ni winget.
+- Environ 20 Go libres sur C: (outils, modèles, fichiers de travail dans C:\subtil).
+- Une connexion Internet pour l'installation (téléchargement des outils et des modèles).
+- Une clé API OpenRouter (https://openrouter.ai, payante à l'usage) pour la traduction. Sans clé, seuls
+  les sous-titres dans la langue de la VO peuvent être produits (décocher Français et Anglais).
+
+
+INSTALLATION
+------------
+
+1. Décompresser l'archive où vous voulez, de préférence dans un dossier sans accent
+   (par exemple C:\subtil\app).
+2. Double-cliquer sur installer.cmd. Il télécharge les outils, puis l'environnement Python et
+   Faster-Whisper-XXL. Compter de 20 à 40 minutes selon la connexion. Il demande la clé OpenRouter à
+   la fin (on peut la laisser vide et la saisir plus tard dans l'interface).
+3. La dernière étape affiche un diagnostic : les lignes en rouge sont bloquantes, les jaunes signalent
+   ce qui manque pour une partie des fonctions.
+
+L'installation peut être relancée sans risque : ce qui est déjà fait est sauté, et un téléchargement
+interrompu reprend où il s'était arrêté.
+
+Ce que l'installeur télécharge, chaque fois depuis la page officielle du projet, à une version fixée
+et vérifiée par son empreinte SHA-256 avant usage :
+- uv (gestionnaire Python), github.com/astral-sh/uv ;
+- FFmpeg, github.com/GyanD/codexffmpeg ;
+- Faster-Whisper-XXL, github.com/Purfview/whisper-standalone-win (1,4 Go, au format .7z) ;
+- puis, par uv : Python (github.com/astral-sh/python-build-standalone), PyTorch (pytorch.org) et
+  les bibliothèques Python (pypi.org).
+Le .7z est ouvert avec ce que la machine a déjà : Windows 11, ou 7-Zip, PeaZip, WinRAR. Seulement si
+rien ne convient : 7-Zip en ligne de commande (7zr.exe, 600 Ko, rien d'installé), github.com/ip7z/7zip.
+Seulement si Windows ne les a pas déjà : les bibliothèques Visual C++ de Microsoft (simple
+téléchargement, sans compte, signature de Microsoft vérifiée ; Windows demande l'autorisation).
+Les modèles d'IA viennent de huggingface.co au premier film.
+
+Sans connexion directe, poser les fichiers (même nom) dans C:\subtil\telechargements avant de lancer
+installer.cmd : ceux dont l'empreinte est bonne ne sont pas retéléchargés.
+
+Tout est rangé dans C:\subtil, rien n'est ajouté aux réglages de Windows : pour désinstaller, supprimer
+C:\subtil et le dossier de l'archive.
+
+
+UTILISATION
+-----------
+
+Double-cliquer sur Subtil.cmd : le navigateur s'ouvre sur l'interface. Laisser la fenêtre noire ouverte
+tant qu'on utilise Subtil. Au premier film, les modèles se téléchargent (plusieurs Go) : c'est normal
+que ce soit long.
+
+- Film : coller le chemin du film (ou naviguer jusqu'à lui), vérifier la piste de VO proposée (jamais
+  un doublage) et sa langue, cocher les sous-titres voulus, autoriser l'envoi du texte des dialogues
+  pour la traduction, puis Lancer. Les fichiers Film.it.srt, Film.fr.srt, Film.en.srt sont écrits à
+  côté du film (ou dans le dossier choisi).
+  Sous les langues cochées, une estimation de la durée et du coût de la traduction ; elle se cale sur
+  la machine après le premier film.
+  Options : les paroles chantées en italique (par défaut), retirées ou laissées telles quelles ; une
+  version bilingue en plus (Film.fr.bilingue.ass : VO en haut de l'image, traduction en bas), que
+  Kodi et VLC lisent comme les autres sous-titres.
+- Dossier : "Voir le plan" montre ce que Subtil ferait pour chaque film, sans rien calculer.
+  "Lancer le lot" traite tous les films qui n'ont pas encore leurs sous-titres, un par un.
+- Tâches : le journal de chaque traitement, en direct.
+- Relecture : VO et traductions côte à côte. "Seulement ce qui est à revoir" ne garde que les quelques
+  pour cent à relire : transcription incertaine (mots douteux surlignés), nom probablement mal
+  entendu, traduction trop rapide ou trop longue.
+  Corriger : cliquer sur une traduction, la modifier, Enregistrer (ou Ctrl+Entrée). Le fichier .srt
+  est mis à jour aussitôt. Vider le texte retire le sous-titre.
+  "Remplacer partout" change un nom ou un mot dans tout le film en une fois (Clay devient Claus).
+  Rien n'est définitif : "Annuler la dernière modification" défait les corrections une à une, et
+  "Rétablir la traduction d'origine" (sous un sous-titre corrigé) revient au texte de la machine.
+  Si le film est retraité plus tard, les corrections sont gardées.
+- Clé API (en haut à droite) : saisir ou changer la clé ; le crédit restant s'affiche à côté.
+
+
+CARTE GRAPHIQUE DANS UNE AUTRE MACHINE
+--------------------------------------
+
+Si le PC de tous les jours n'a pas de carte NVIDIA, mais qu'une autre machine du réseau en a une
+(une machine virtuelle, par exemple) :
+1. Installer Subtil sur la machine qui a la carte, comme ci-dessus. Pour une machine virtuelle, la carte
+   doit lui être attribuée : nvidia-smi, tapé dans un terminal de la machine virtuelle, doit l'afficher.
+2. Y lancer Subtil-reseau.cmd. Au premier lancement, choisir un mot de passe (8 caractères au moins).
+   Windows demande d'autoriser Python dans son pare-feu : accepter pour les réseaux privés.
+3. Sur le PC de tous les jours, ouvrir dans le navigateur l'adresse affichée (http://192.168.x.x:8765)
+   et donner le mot de passe (le nom d'utilisateur ne compte pas). Rien à installer sur ce PC.
+
+Seuls les PC du réseau local peuvent entrer, jamais Internet. Le mot de passe se change ou s'efface
+dans le fichier .env du dossier de Subtil (ligne SUBTIL_PASSWORD).
+
+Les films doivent être lisibles par la machine qui a la carte (un partage du réseau, par exemple).
+Un chemin copié sur le PC de tous les jours (\\nas\films\Film.mkv) fonctionne tel quel si cette machine
+voit le partage sous le même nom. Sinon, naviguer dans l'onglet Film depuis la liste des disques, ou
+relier les deux chemins dans subtil.toml, section [interface.paths] (exemple dans config.example.toml).
+
+
+CE QUI SORT DE LA MACHINE
+-------------------------
+
+- Jamais l'audio ni la vidéo.
+- Le texte des dialogues, seulement si la case est cochée : il part chez OpenRouter pour la traduction.
+- Quelques images du film (3 par scène, réduites), seulement si la case "Images clés" est cochée :
+  elles servent à décrire les scènes au traducteur.
+
+
+DURÉES
+------
+
+Repère mesuré sur une carte récente haut de gamme : un film de 2 heures en danois, traduit en français
+et en anglais, prend environ 50 minutes de bout en bout et 0,25 $ de traduction. Une RTX 3060 devrait
+être 2 à 3 fois plus lente sur la partie carte graphique (pas encore mesuré) ; l'estimation de l'onglet
+Film se corrige d'elle-même après le premier film. Les étapes faites sont gardées dans
+C:\subtil\travail : relancer un film ne refait que ce qui manque.
+
+
+EN CAS DE PROBLÈME
+------------------
+
+- Le journal de la tâche (onglet Tâches) contient l'erreur exacte.
+- Diagnostic complet : ouvrir un terminal dans le dossier de Subtil, puis taper
+      Subtil.cmd doctor

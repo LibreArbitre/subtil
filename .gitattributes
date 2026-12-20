@@ -1,0 +1,13 @@
+# Scripts Windows et mode d'emploi : fins de ligne CRLF dans le dépôt comme dans les archives.
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.txt text eol=crlf
+*.ico binary
+
+# Hors de l'archive d'installation (git archive) : tout ce qui sert au développement.
+README.md export-ignore
+docs/ export-ignore
+eval/ export-ignore
+tests/ export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore

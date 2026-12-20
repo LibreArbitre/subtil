@@ -1,0 +1,26 @@
+# Outils
+.claude/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Configuration locale et secrets
+.env
+subtil.toml
+
+# Médias et fichiers de travail
+*.mkv
+*.mp4
+*.m2ts
+*.wav
+*.flac
+travail/
+
+# Notes de travail et corpus personnel (jamais publiés)
+notes/
+eval/corpus.toml

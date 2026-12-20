@@ -1,0 +1,51 @@
+[project]
+name = "subtil"
+version = "0.1.0"
+description = "Sous-titres FR et EN de niveau professionnel pour des films en VO, en local."
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "flask>=3.0",
+    "python-dotenv>=1.0",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+# Pile GPU : installée avec `uv sync --extra gpu`.
+gpu = [
+    # audio-separator importe onnxruntime et audioread sans les déclarer.
+    "audio-separator>=0.48",
+    "audioread>=3.0",
+    "onnxruntime>=1.17",
+    "qwen-asr>=0.0.6",
+    "silero-vad>=6.2",
+    "soundfile>=0.12",
+    "torch>=2.11",
+]
+
+[project.scripts]
+subtil = "subtil.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/subtil"]
+
+# PyTorch en CUDA 13 (RTX 3060 = sm_86, RTX 5070 Ti = sm_120).
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
