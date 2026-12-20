@@ -22,20 +22,9 @@ On a recent high-end card, a two-hour Danish film takes about 50 minutes end to 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[".mkv"] --> B["Original audio track<br/>(never a dub)"]
-    B --> C["Voice separation<br/>MelBand RoFormer"]
-    C --> D["Speech recognition<br/>Qwen3-ASR or Whisper large-v3"]
-    D --> E["Cue splitting<br/>aligned to shot changes"]
-    E --> F["Film brief<br/>characters, register, glossary"]
-    F --> G["Translation<br/>+ condensation"]
-    G --> H[".srt files"]
-    classDef cloud fill:#fff4d6,stroke:#c9a227,color:#222
-    class F,G cloud
-```
+![Pipeline: on your NVIDIA card, the .mkv goes through original track selection, voice separation, speech recognition and cue timing; the film brief and the translation call a text model only if you allow it; the .srt files are written next to the film](docs/images/schema-en.svg)
 
-Everything runs locally except the two highlighted steps, which call a text model of your choice (OpenRouter, Ollama Cloud, or Ollama on your own machine).
+Everything runs locally except the yellow box, which calls a text model of your choice (OpenRouter, Ollama Cloud, or Ollama on your own machine).
 
 Qwen3-ASR and its forced aligner handle the eleven languages they cover (Chinese, English, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian, Spanish); Whisper large-v3, through Faster-Whisper-XXL, handles every other language Whisper knows. The film brief is written once from the whole transcript (characters, who says *tu* or *vous* to whom, recurring names, likely mishearings, songs) and goes with every translated batch.
 

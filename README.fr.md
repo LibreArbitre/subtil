@@ -22,20 +22,9 @@ Sur une carte récente haut de gamme, un film danois de deux heures prend enviro
 
 ## Comment ça marche
 
-```mermaid
-flowchart LR
-    A[".mkv"] --> B["Piste de la VO<br/>(jamais un doublage)"]
-    B --> C["Séparation des voix<br/>MelBand RoFormer"]
-    C --> D["Reconnaissance de la parole<br/>Qwen3-ASR ou Whisper large-v3"]
-    D --> E["Découpage<br/>calé sur les plans"]
-    E --> F["Fiche du film<br/>personnages, tu/vous, glossaire"]
-    F --> G["Traduction<br/>+ condensation"]
-    G --> H["Fichiers .srt"]
-    classDef cloud fill:#fff4d6,stroke:#c9a227,color:#222
-    class F,G cloud
-```
+![Chaîne de traitement : sur votre carte NVIDIA, le .mkv passe par le choix de la piste de la VO, la séparation des voix, la reconnaissance de la parole et le calage des sous-titres ; la fiche du film et la traduction appellent un modèle de texte seulement si vous l'autorisez ; les fichiers .srt sont écrits à côté du film](docs/images/schema-fr.svg)
 
-Tout tourne en local sauf les deux étapes en couleur, qui appellent le modèle de texte de votre choix (OpenRouter, Ollama Cloud, ou Ollama sur votre propre machine).
+Tout tourne en local sauf le cadre jaune, qui appelle le modèle de texte de votre choix (OpenRouter, Ollama Cloud, ou Ollama sur votre propre machine).
 
 Qwen3-ASR et son aligneur traitent les onze langues qu'ils couvrent (anglais, allemand, cantonais, chinois, coréen, espagnol, français, italien, japonais, portugais, russe) ; Whisper large-v3, via Faster-Whisper-XXL, traite toutes les autres langues de Whisper. La fiche du film est rédigée une fois à partir de toute la transcription (personnages, qui tutoie ou vouvoie qui, noms qui reviennent, mots probablement mal entendus, chansons) et accompagne chaque lot de traduction.
 
