@@ -191,7 +191,9 @@ if (Test-Path $config) { Write-Host "subtil.toml existe : conservé" } else {
 $envFile = Join-Path $App ".env"
 if (-not (Test-Path $envFile)) {
     Write-Host "Clé OpenRouter pour la traduction (laisser vide pour l'ajouter plus tard dans l'interface) :"
-    $key = Read-Host "OPENROUTER_API_KEY"
+    # Saisie masquée : la clé ne doit pas apparaître à l'écran (capture, partage, voisin).
+    $secure = Read-Host "OPENROUTER_API_KEY" -AsSecureString
+    $key = [Net.NetworkCredential]::new("", $secure).Password
     "OPENROUTER_API_KEY=$key" | Set-Content $envFile -Encoding ASCII
 }
 
